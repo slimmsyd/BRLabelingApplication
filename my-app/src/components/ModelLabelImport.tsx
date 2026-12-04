@@ -36,7 +36,20 @@ interface PreviewResponse {
   totalIncoming: number;
   totalReplaced: number;
   needsOverride: boolean;
+  skippedLabelers: string[];
   fights: FightPreview[];
+}
+
+interface ComparisonRow {
+  model: string;
+  summary: {
+    totalHuman: number;
+    totalModel: number;
+    agree: number;
+    differs: number;
+    modelMissed: number;
+    modelExtra: number;
+  };
 }
 
 export function ModelLabelImport() {
@@ -45,11 +58,13 @@ export function ModelLabelImport() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState<'check' | 'import' | null>(null);
+  const [comparisons, setComparisons] = useState<Array<{ fight: FightPreview; rows: ComparisonRow[] }>>([]);
 
   const resetResult = () => {
     setPreview(null);
     setError(null);
     setSuccess(null);
+    setComparisons([]);
   };
 
   const postFile = async (confirm: boolean) => {
@@ -57,6 +72,7 @@ export function ModelLabelImport() {
     setBusy(confirm ? 'import' : 'check');
     setError(null);
     setSuccess(null);
+    if (confirm) setComparisons([]);
     try {
       const body = new FormData();
       body.set('file', file);
@@ -82,6 +98,17 @@ export function ModelLabelImport() {
       );
       setPreview(null);
       setFile(null);
+
+      const reports = await Promise.all(
+        (data.fights as FightPreview[]).map(async (fight) => {
+          const compareResponse = await fetch(
+            `/api/admin/model-labels/comparison?videoId=${fight.videoId}&labelType=${fight.labelTypes[0]}&format=json`,
+          );
+          const json = compareResponse.ok ? await compareResponse.json() : { comparisons: [] };
+          return { fight, rows: (json.comparisons || []) as ComparisonRow[] };
+        }),
+      );
+      setComparisons(reports);
     } catch {
       setError('Import failed. Nothing was imported.');
     } finally {
@@ -96,7 +123,8 @@ export function ModelLabelImport() {
         <p className="text-sm text-foreground-tertiary mt-1">
           Upload a model CSV for a fight that is already in the app. Labels are saved as the CSV&apos;s labeled-by name
           (for example Modelv18) on a model account, and they show up in the QC queue like any other submission.
-          Hand, result, and target are stored as L/R, I/M, and Head/Body.
+          Hand, result, and target are stored as L/R, I/M, and Head/Body. Existing human labels stay on the fight so
+          you can compare them.
         </p>
       </div>
 
@@ -142,22 +170,30 @@ export function ModelLabelImport() {
                 {fight.replacedBy.length > 0 ? (
                   <div className="space-y-1">
                     <p>
-                      This removes {fight.replacedBy.length} {fight.replacedBy.length === 1 ? 'assignment' : 'assignments'} and replaces {fight.replaced} existing {fight.replaced === 1 ? 'label' : 'labels'}.
-                      The fight is updated in one step, so a failed import does not leave it half-cleared.
+                      This replaces {fight.replaced} earlier {fight.replaced === 1 ? 'label' : 'labels'} from{' '}
+                      {fight.replacedBy.map((item) => item.username).join(', ')}. Labels from other labelers stay on
+                      the fight so you can compare them.
                     </p>
                     <ul className="text-foreground-secondary">
                       {fight.replacedBy.map((item) => (
                         <li key={`${item.username}-${item.labelType}-${item.status}`}>
-                          {item.username} · {item.labelType} · {item.status || 'no status'} · {item.count} {item.count === 1 ? 'label' : 'labels'}
+                          {item.username} · {item.labelType} · {item.status || 'no status'} · {item.count}{' '}
+                          {item.count === 1 ? 'label' : 'labels'}
                         </li>
                       ))}
                     </ul>
                   </div>
                 ) : (
-                  <p>No existing labels of this type on the fight. These will be added and sent to QC.</p>
+                  <p>These will be added next to any existing labels on the fight and sent to QC.</p>
                 )}
               </div>
             ))}
+            {(preview.skippedLabelers?.length ?? 0) > 0 && (
+              <p className="text-sm text-foreground-secondary">
+                Ignored {preview.skippedLabelers.join(', ')}: those are person accounts, so their existing labels were
+                left alone.
+              </p>
+            )}
             <button
               type="button"
               disabled={busy !== null}
@@ -176,7 +212,31 @@ export function ModelLabelImport() {
           <p className="text-sm text-red-400 whitespace-pre-wrap">{error}</p>
         )}
         {success && (
-          <p className="text-sm text-green-400">{success}</p>
+          <div className="space-y-3">
+            <p className="text-sm text-green-400">{success}</p>
+            {comparisons.map(({ fight, rows }) =>
+              rows.map((row) => (
+                <div
+                  key={`${fight.videoId}-${row.model}`}
+                  className="text-sm text-foreground-secondary space-y-1 rounded-lg border border-border bg-background/40 p-3"
+                >
+                  <p className="font-medium text-foreground">
+                    {fight.title} round {fight.round} · {row.model}
+                  </p>
+                  <p>
+                    {row.summary.agree} of {row.summary.totalHuman} human labels agree. {row.summary.differs} differ,{' '}
+                    {row.summary.modelMissed} missed by the model, {row.summary.modelExtra} extra in the model file.
+                  </p>
+                  <a
+                    className="underline"
+                    href={`/api/admin/model-labels/comparison?videoId=${fight.videoId}&labelType=${fight.labelTypes[0]}`}
+                  >
+                    Download every disagreement
+                  </a>
+                </div>
+              )),
+            )}
+          </div>
         )}
       </div>
     </section>
