@@ -8,7 +8,9 @@ interface LabelAccount {
 
 interface WriteTx {
   videoAssignment: {
-    deleteMany: (args: { where: { videoId: string; labelType: { in: string[] } } }) => Promise<unknown>;
+    deleteMany: (args: {
+      where: { videoId: string; labelType: { in: string[] }; username: { in: string[] } };
+    }) => Promise<unknown>;
     create: (args: { data: Record<string, unknown> }) => Promise<{ id: string }>;
   };
   event: {
@@ -19,7 +21,10 @@ interface WriteTx {
 // Prisma's transaction client is passed at the call site. The structural methods above
 // are what this function uses; the cast keeps the call from depending on generated enum types.
 
-/** Delete the label types being replaced, then insert the model rows. Call this inside one transaction. */
+/**
+ * Replace this model's own previous rows, then insert the new ones.
+ * Human labels of the same type stay on the fight. Call this inside one transaction.
+ */
 export async function writeImportedLabels(
   tx: WriteTx,
   fights: ImportFightPlan[],
@@ -27,9 +32,15 @@ export async function writeImportedLabels(
 ): Promise<number> {
   let imported = 0;
   for (const fight of fights) {
-    await tx.videoAssignment.deleteMany({
-      where: { videoId: fight.video.id, labelType: { in: fight.labelTypes } },
-    });
+    if (fight.labeledBy.length > 0) {
+      await tx.videoAssignment.deleteMany({
+        where: {
+          videoId: fight.video.id,
+          labelType: { in: fight.labelTypes },
+          username: { in: fight.labeledBy },
+        },
+      });
+    }
 
     const buckets = new Map<string, typeof fight.rows>();
     for (const row of fight.rows) {
