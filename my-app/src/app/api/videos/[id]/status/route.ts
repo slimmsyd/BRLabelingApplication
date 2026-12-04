@@ -44,11 +44,12 @@ export async function PATCH(
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Fetch the assignment
+    // Fetch the assignment. Without an id, prefer the human row so a model
+    // import sitting alongside it is not updated by accident.
     const assignment = await prisma.videoAssignment.findFirst({
       where: assignmentId 
         ? { id: assignmentId }
-        : { videoId, labelType: 'OFFENSE' },
+        : { videoId, labelType: 'OFFENSE', user: { accountType: { not: 'MODEL' } } },
     });
 
     if (!assignment) {
