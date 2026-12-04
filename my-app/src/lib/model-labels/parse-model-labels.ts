@@ -501,10 +501,15 @@ export function planModelLabelImport(
   for (const bucket of buckets.values()) {
     const labelTypes = [...new Set(bucket.rows.map((row) => row.labelType))];
     const labeledBy = [...new Set(bucket.rows.map((row) => row.labeledBy))];
+    const modelNames = new Set(labeledBy);
+    // Only this model's own earlier import is replaced. Human labels of the
+    // same type stay, so QC can compare the two.
     const relevant = existing.filter(
       (assignment) =>
         assignment.videoId === bucket.video.id &&
-        labelTypes.includes(assignment.labelType as ImportLabelType),
+        labelTypes.includes(assignment.labelType as ImportLabelType) &&
+        assignment.username != null &&
+        modelNames.has(assignment.username),
     );
     const replacedBy = relevant.map((assignment) => ({
       username: assignment.username || 'Unknown',
