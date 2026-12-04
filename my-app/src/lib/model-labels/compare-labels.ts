@@ -140,11 +140,12 @@ function csvCell(value: string | null | undefined): string {
 /** One row per disagreement. Agree pairs are omitted. */
 export function comparisonCsv(pairs: ComparedPair[]): string {
   const header =
-    'status,boxer,humanStart,modelStart,differingFields,humanPunchType,modelPunchType,humanHand,modelHand,humanTarget,modelTarget,humanPunchResult,modelPunchResult';
+    'model,status,boxer,humanStart,modelStart,differingFields,humanPunchType,modelPunchType,humanHand,modelHand,humanTarget,modelTarget,humanPunchResult,modelPunchResult';
   const rows = pairs
     .filter((pair) => pair.status !== 'agree')
     .map((pair) =>
       [
+        pair.modelLabeler ?? '',
         pair.status,
         pair.boxer,
         pair.humanStart,

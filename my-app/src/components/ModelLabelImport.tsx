@@ -99,16 +99,33 @@ export function ModelLabelImport() {
       setPreview(null);
       setFile(null);
 
-      const reports = await Promise.all(
-        (data.fights as FightPreview[]).map(async (fight) => {
-          const compareResponse = await fetch(
-            `/api/admin/model-labels/comparison?videoId=${fight.videoId}&labelType=${fight.labelTypes[0]}&format=json`,
-          );
-          const json = compareResponse.ok ? await compareResponse.json() : { comparisons: [] };
-          return { fight, rows: (json.comparisons || []) as ComparisonRow[] };
-        }),
-      );
-      setComparisons(reports);
+      // Comparison is separate from import: a failed report must not claim the write failed.
+      try {
+        const compareErrors: string[] = [];
+        const reports = await Promise.all(
+          (data.fights as FightPreview[]).map(async (fight) => {
+            const compareResponse = await fetch(
+              `/api/admin/model-labels/comparison?videoId=${fight.videoId}&labelType=${fight.labelTypes[0]}&format=json`,
+            );
+            const json = await compareResponse.json().catch(() => ({}));
+            if (!compareResponse.ok) {
+              const message =
+                typeof json.error === 'string' && json.error.trim()
+                  ? json.error
+                  : 'Comparison failed.';
+              if (!compareErrors.includes(message)) compareErrors.push(message);
+              return { fight, rows: [] as ComparisonRow[] };
+            }
+            return { fight, rows: (json.comparisons || []) as ComparisonRow[] };
+          }),
+        );
+        setComparisons(reports);
+        if (compareErrors.length > 0) {
+          setError(`Imported, but comparison failed. ${compareErrors.join(' ')}`);
+        }
+      } catch {
+        setError('Imported, but comparison failed.');
+      }
     } catch {
       setError('Import failed. Nothing was imported.');
     } finally {

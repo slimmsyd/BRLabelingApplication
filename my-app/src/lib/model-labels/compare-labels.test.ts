@@ -52,6 +52,15 @@ describe('compareLabels', () => {
     const { summary, pairs } = compareLabels([ev({})], [ev({ startTime: '00:10.30' })]);
     assert.equal(summary.modelMissed, 1);
     assert.equal(summary.modelExtra, 1);
-    assert.match(comparisonCsv(pairs), /^status,boxer,humanStart,modelStart,differingFields/);
+    assert.match(comparisonCsv(pairs), /^model,status,boxer,humanStart,modelStart,differingFields/);
+  });
+
+  it('writes the model name into the disagreement CSV', () => {
+    const { pairs } = compareLabels([ev({})], [ev({ startTime: '00:10.30' })]);
+    const labeled = pairs.map((pair) => ({ ...pair, modelLabeler: 'Modelv18' }));
+    const csv = comparisonCsv(labeled);
+    assert.match(csv, /^model,status,boxer/);
+    assert.match(csv, /^Modelv18,modelMissed,/m);
+    assert.match(csv, /^Modelv18,modelExtra,/m);
   });
 });
