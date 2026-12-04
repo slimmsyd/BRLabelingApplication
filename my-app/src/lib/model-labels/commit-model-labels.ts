@@ -1,6 +1,6 @@
 /**
- * Load fights, preview a model-label CSV, and replace that fight's labels
- * in one transaction. A failed write rolls the delete back.
+ * Load fights, preview a model-label CSV, and replace this model's own rows
+ * in one transaction. Human labels stay. A failed write rolls the delete back.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -28,6 +28,8 @@ export interface ModelLabelPreview {
   totalIncoming: number;
   totalReplaced: number;
   needsOverride: boolean;
+  /** labeledBy names skipped because they are person accounts already on the fight. */
+  skippedLabelers: string[];
   fights: Array<{
     videoId: string;
     title: string;
@@ -45,12 +47,16 @@ export type ModelLabelPlanResult =
   | ModelLabelPreview
   | { ok: false; status: number; error: string };
 
-function presentPlan(plan: { fights: ImportFightPlan[]; totalIncoming: number; totalReplaced: number; needsOverride: boolean }): ModelLabelPreview {
+function presentPlan(
+  plan: { fights: ImportFightPlan[]; totalIncoming: number; totalReplaced: number; needsOverride: boolean },
+  skippedLabelers: string[],
+): ModelLabelPreview {
   return {
     ok: true,
     totalIncoming: plan.totalIncoming,
     totalReplaced: plan.totalReplaced,
     needsOverride: plan.needsOverride,
+    skippedLabelers,
     fights: plan.fights.map((fight) => ({
       videoId: fight.video.id,
       title: fight.video.title,
@@ -74,10 +80,31 @@ export async function buildModelLabelPlan(csv: string): Promise<
     return { ok: false, status: 400, error: parsed.errors.slice(0, 12).join('\n') };
   }
 
+  const names = [...new Set(parsed.rows.map((row) => row.labeledBy))];
+  const accounts = await prisma.user.findMany({
+    where: { username: { in: names } },
+    select: { username: true, accountType: true },
+  });
+  const skippedLabelers = accounts
+    .filter((account) => account.accountType !== 'MODEL')
+    .map((account) => account.username);
+  const skipped = new Set(skippedLabelers);
+  // A round export carries the human rows too. Import only the model labelers;
+  // the person's labels already on the fight are not touched.
+  const rows = parsed.rows.filter((row) => !skipped.has(row.labeledBy));
+  if (rows.length === 0) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        'Every labeledBy in the CSV belongs to an existing person account, so there are no model rows to import. Nothing was imported.',
+    };
+  }
+
   const videos = await prisma.video.findMany({
     select: { id: true, title: true, round: true, externalFightTitle: true },
   });
-  const matched = planModelLabelImport(parsed.rows, videos);
+  const matched = planModelLabelImport(rows, videos);
   if (!matched.ok) {
     return { ok: false, status: 400, error: matched.error };
   }
@@ -94,7 +121,7 @@ export async function buildModelLabelPlan(csv: string): Promise<
     },
   });
   const plan = planModelLabelImport(
-    parsed.rows,
+    rows,
     videos,
     existing.map((assignment) => ({
       videoId: assignment.videoId,
@@ -108,7 +135,7 @@ export async function buildModelLabelPlan(csv: string): Promise<
   if (!plan.ok) {
     return { ok: false, status: 400, error: plan.error };
   }
-  return { ok: true, preview: presentPlan(plan), fights: plan.fights };
+  return { ok: true, preview: presentPlan(plan, skippedLabelers), fights: plan.fights };
 }
 
 async function assertModelAccounts(fights: ImportFightPlan[]): Promise<string | null> {
@@ -187,11 +214,12 @@ export async function commitModelLabels(
       let replaced = 0;
       for (const fight of built.fights) {
         await tx.$queryRaw`SELECT id FROM "Video" WHERE id = ${fight.video.id} FOR UPDATE`;
-        if (fight.labelTypes.length > 0) {
+        if (fight.labelTypes.length > 0 && fight.labeledBy.length > 0) {
           await tx.$queryRaw`
             SELECT id FROM "VideoAssignment"
             WHERE "videoId" = ${fight.video.id}
               AND "labelType"::text IN (${Prisma.join(fight.labelTypes)})
+              AND "username" IN (${Prisma.join(fight.labeledBy)})
             FOR UPDATE
           `;
         }
@@ -200,6 +228,7 @@ export async function commitModelLabels(
             assignment: {
               videoId: fight.video.id,
               labelType: { in: fight.labelTypes },
+              username: { in: fight.labeledBy },
             },
           },
         });
@@ -207,6 +236,7 @@ export async function commitModelLabels(
           where: {
             videoId: fight.video.id,
             labelType: { in: fight.labelTypes },
+            username: { in: fight.labeledBy },
             events: { none: {} },
           },
         });

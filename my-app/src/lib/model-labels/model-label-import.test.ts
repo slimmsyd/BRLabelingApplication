@@ -148,11 +148,11 @@ describe('matching a model CSV to an existing fight', () => {
     assert.equal(plan.fights.length, 1);
     assert.equal(plan.fights[0].video.id, sampleFight.id);
     assert.equal(plan.totalIncoming, 96);
-    assert.equal(plan.totalReplaced, 40);
+    // Ali's 40 human labels stay; only a prior Modelv18 upload would be replaced.
+    assert.equal(plan.totalReplaced, 0);
     assert.deepEqual(plan.fights[0].labeledBy, ['Modelv18']);
     assert.deepEqual(plan.fights[0].labelTypes, ['OFFENSE']);
-    assert.equal(plan.fights[0].replacedBy[0].username, 'Ali');
-    assert.equal(plan.fights[0].replacedBy[0].count, 40);
+    assert.equal(plan.fights[0].replacedBy.length, 0);
   });
 
   it('falls back to fight title and round when videoId is missing or unknown', () => {
@@ -294,24 +294,36 @@ describe('matching a model CSV to an existing fight', () => {
         labelType: 'OFFENSE',
         username: 'Ali',
         email: 'ali@boxraw.com',
-        eventCount: 0,
-        status: 'IN_PROGRESS',
+        eventCount: 40,
+        status: 'SUBMITTED',
       },
       {
         videoId: 'vid-1',
         labelType: 'OFFENSE',
-        username: 'Sam',
-        email: 'sam@boxraw.com',
-        eventCount: 3,
-        status: 'REVIEWED',
+        username: 'Modelv18',
+        email: 'modelv18@models.boxraw.local',
+        eventCount: 0,
+        status: 'SUBMITTED',
       },
     ]);
     assert.equal(plan.ok, true);
     if (!plan.ok) return;
-    assert.equal(plan.totalReplaced, 4);
-    assert.equal(plan.fights[0].replacedBy.length, 2);
-    assert.equal(plan.fights[0].replacedBy[0].status, 'IN_PROGRESS');
-    assert.equal(plan.fights[0].replacedBy[0].count, 0);
-    assert.equal(plan.fights[0].replacedBy[1].status, 'REVIEWED');
+    assert.equal(plan.totalReplaced, 1);
+    assert.equal(plan.fights[0].replacedBy.length, 1);
+    assert.equal(plan.fights[0].replacedBy[0].username, 'Modelv18');
+  });
+
+  it('keeps a person labeler out of the model plan shape', () => {
+    const header = 'videoId,fightTitle,round,labeledBy,punchType,startTime,labelType';
+    const parsed = parseModelLabelCsv(
+      [
+        header,
+        'vid-1,Fight A - R1,1,Ali,Jab,00:01.00,OFFENSE',
+        'vid-1,Fight A - R1,1,Modelv18,Jab,00:01.00,OFFENSE',
+      ].join('\n'),
+    );
+    assert.equal(parsed.ok, true);
+    if (!parsed.ok) return;
+    assert.deepEqual([...new Set(parsed.rows.map((row) => row.labeledBy))].sort(), ['Ali', 'Modelv18']);
   });
 });

@@ -74,12 +74,13 @@ export async function POST(
       );
     }
 
-    // IMPORTANT: Delete any existing assignments for this video and label type
-    // This ensures when reassigning to a different user, we remove the old assignment
+    // Delete existing human assignments for this video and label type.
+    // Model imports stay so QC can still compare them.
     const existingAssignments = await prisma.videoAssignment.findMany({
       where: {
         videoId,
         labelType,
+        user: { accountType: { not: 'MODEL' } },
       },
     });
 
@@ -90,6 +91,7 @@ export async function POST(
         where: {
           videoId,
           labelType,
+          user: { accountType: { not: 'MODEL' } },
         },
       });
     }
