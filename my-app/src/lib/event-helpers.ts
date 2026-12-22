@@ -16,16 +16,19 @@
 export const PUNCH_RESULTS = ['Landed', 'Missed', 'Unseen', 'Defended', 'Illegal'] as const;
 export type PunchResult = (typeof PUNCH_RESULTS)[number];
 
-/** Allowed punch types for Punch Tag assignments (includes generic Punch). */
-export const PUNCH_TAG_TYPES = [
-  'Punch',
+/** Specific punch types shared by the Offense dropdown and the P-refine keys. */
+export const OFFENSE_PUNCH_TYPES = [
   'Jab',
   'Cross',
   'Hook',
   'Uppercut',
   'Overhand',
   'Screwshot',
+  'Feint',
 ] as const;
+
+/** Allowed punch types for Punch Tag assignments (includes generic Punch). */
+export const PUNCH_TAG_TYPES = ['Punch', ...OFFENSE_PUNCH_TYPES] as const;
 export type PunchTagType = (typeof PUNCH_TAG_TYPES)[number];
 
 /** KeyboardEvent.code → punch type for the refine window after P. */
@@ -36,6 +39,7 @@ export const PUNCH_TAG_KEY_MAP: Record<string, PunchTagType> = {
   KeyU: 'Uppercut',
   KeyO: 'Overhand',
   KeyS: 'Screwshot',
+  KeyF: 'Feint',
 };
 
 /** How long after P a type letter may refine the same tag. */

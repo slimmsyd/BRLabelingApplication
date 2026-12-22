@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, Clock, Plus } from 'lucide-react';
-import { PUNCH_RESULTS } from '@/lib/event-helpers';
+import { OFFENSE_PUNCH_TYPES, PUNCH_RESULTS } from '@/lib/event-helpers';
 import { handChoice, parseHand } from '@/lib/punch-fields';
 
 interface SidebarControlsProps {
@@ -349,7 +349,7 @@ const SidebarControls = ({
                             disabled={readOnly}
                             className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent-primary"
                         >
-                            {['Jab', 'Cross', 'Hook', 'Uppercut', 'Overhand', 'Screwshot'].map(type => (
+                            {OFFENSE_PUNCH_TYPES.map(type => (
                                 <option key={type} value={type}>{type}</option>
                             ))}
                         </select>

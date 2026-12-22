@@ -70,8 +70,9 @@ export function HotkeySessionTip() {
           <span className="font-mono font-bold">C</span> Cross,{' '}
           <span className="font-mono font-bold">H</span> Hook,{' '}
           <span className="font-mono font-bold">U</span> Uppercut,{' '}
-          <span className="font-mono font-bold">O</span> Overhand, or{' '}
-          <span className="font-mono font-bold">S</span> Screwshot.
+          <span className="font-mono font-bold">O</span> Overhand,{' '}
+          <span className="font-mono font-bold">S</span> Screwshot, or{' '}
+          <span className="font-mono font-bold">F</span> Feint.
           Then <span className="font-mono font-bold">L</span>/<span className="font-mono font-bold">R</span> hand,{' '}
           <span className="font-mono font-bold">I</span> impact or <span className="font-mono font-bold">M</span> missed,{' '}
           <span className="font-mono font-bold">1</span> head or <span className="font-mono font-bold">2</span> body.
@@ -99,6 +100,7 @@ const KEY_LEGEND: { letter: string; name: string; code: string; wide?: boolean }
   { letter: 'U', name: 'Uppercut', code: 'KeyU' },
   { letter: 'O', name: 'Overhand', code: 'KeyO' },
   { letter: 'S', name: 'Screwshot', code: 'KeyS' },
+  { letter: 'F', name: 'Feint', code: 'KeyF' },
 ];
 
 const FIELD_LEGEND: { letter: string; name: string; code: string }[] = [
@@ -276,7 +278,7 @@ export function PunchTagKeyStrip({
     : readOnly
       ? 'Hotkeys are off while this round is read-only.'
       : windowOpen
-        ? `Press J, C, H, U, O, or S. ${(remainingMs / 1000).toFixed(1)}s left.`
+        ? `Press J, C, H, U, O, S, or F. ${(remainingMs / 1000).toFixed(1)}s left.`
         : hotkeyState.hint || 'P logs the punch. A letter within 1.5s sets the type.';
 
   return (
