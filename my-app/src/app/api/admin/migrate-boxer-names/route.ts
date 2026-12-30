@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { isAdminUser } from '@/lib/permissions';
 
 /**
  * POST /api/admin/migrate-boxer-names
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       select: { accountType: true, email: true },
     });
 
-    if (!user || user.accountType !== 'ADMIN') {
+    if (!isAdminUser(user)) {
       return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import { getExternalAccountByEmail, normalizeAccountType, type PermissionResponse } from '@/lib/external-api';
+import { isHardcodedAdmin } from '@/lib/permissions';
 
 // External /accounts sync is expensive (downloads the full account list). Only
 // re-sync when the cached permissions are older than this window.
@@ -59,17 +60,26 @@ export async function GET() {
             // A failed fetch leaves the timestamp stale so it retries next request.
             if (externalAccount?.accountType) {
                 const normalizedType = normalizeAccountType(externalAccount.accountType);
-                effectiveAccountType = normalizedType;
+                // Hardcoded admins (see HARDCODED_ADMIN_EMAILS in lib/permissions.ts)
+                // stay ADMIN even if the external accounts API says otherwise.
+                const role = isHardcodedAdmin(user.email) ? 'ADMIN' : normalizedType;
+                effectiveAccountType = role;
                 effectivePermissions = externalAccount.permissions ?? user.permissions;
                 await prisma.user.update({
                     where: { id: user.id },
                     data: {
-                        accountType: normalizedType,
+                        accountType: role,
                         permissions: externalAccount.permissions ?? undefined,
                         permissionsUpdatedAt: new Date(),
                     },
                 });
             }
+        }
+
+        // Always surface ADMIN for hardcoded allowlist emails, including on the
+        // cached path where no external sync happened this request.
+        if (isHardcodedAdmin(user.email)) {
+            effectiveAccountType = 'ADMIN';
         }
 
         // When serving from cache (fresh), reconstruct externalAccount from the

@@ -7,7 +7,7 @@ import FeedbackWidget from './FeedbackWidget';
 import { Plus, Loader2, UserPlus, MoreVertical, Trash2, SlidersHorizontal, ChevronDown, ChevronRight, Layers } from 'lucide-react';
 import Link from 'next/link';
 import ArchivedVideoOverlay from './ArchivedVideoOverlay';
-import { canAssignRounds } from '@/lib/permissions';
+import { canAssignRounds, isAdminUser } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
 
 interface Video {
@@ -224,7 +224,7 @@ const VideoGrid = () => {
             )}
 
             {/* 3-Dot Menu — Delete Video (admins) */}
-            {currentUser?.accountType === 'ADMIN' && (
+            {isAdminUser(currentUser) && (
                 <div className="absolute top-2 right-2 z-20">
                     <button
                         onClick={(e) => {

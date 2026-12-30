@@ -8,7 +8,7 @@ import ExportReportsSection from '@/components/ExportReportsSection';
 import ClipExportPanel from '@/components/ClipExportPanel';
 import { ModelLabelImport } from '@/components/ModelLabelImport';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
-import { canAssignRounds } from '@/lib/permissions';
+import { canAssignRounds, isAdminOrQCUser, isAdminUser } from '@/lib/permissions';
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -118,12 +118,12 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
-                    {(user.accountType === 'ADMIN' || canAssignRounds(user.email)) && (
+                    {(isAdminUser(user) || canAssignRounds(user.email)) && (
                         <ModelLabelImport />
                     )}
 
                     {/* Export Reports - Admin/QC Only */}
-                    {(user.accountType === 'ADMIN' || user.accountType === 'QUALITY_CONTROL') && (
+                    {isAdminOrQCUser(user) && (
                         <ExportReportsSection />
                     )}
 

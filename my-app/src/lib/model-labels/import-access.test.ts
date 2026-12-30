@@ -9,5 +9,6 @@ describe('model label import access', () => {
     assert.equal(canImportModelLabels({ accountType: 'QUALITY_CONTROL', email: 'qc@boxraw.com' }), false);
     assert.equal(canImportModelLabels({ accountType: 'ADMIN', email: 'admin@boxraw.com' }), true);
     assert.equal(canImportModelLabels({ accountType: 'LABELER', email: 'syd@boxraw.com' }), true);
+    assert.equal(canImportModelLabels({ accountType: 'LABELER', email: 'ben@boxrawlabs.com' }), true);
   });
 });
