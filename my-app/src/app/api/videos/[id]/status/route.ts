@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { isAdminUser } from '@/lib/permissions';
 import { VideoStatus } from '@prisma/client';
 
 /**
@@ -37,7 +38,7 @@ export async function PATCH(
     // Fetch the user to check permissions
     const user = await prisma.user.findUnique({
       where: { id: session.userId },
-      select: { id: true, accountType: true, permissions: true },
+      select: { id: true, accountType: true, permissions: true, email: true },
     });
 
     if (!user) {
@@ -57,7 +58,7 @@ export async function PATCH(
     }
 
     // Permission checks based on status transition
-    const isAdmin = user.accountType === 'ADMIN';
+    const isAdmin = isAdminUser(user);
     const isQC = user.accountType === 'QUALITY_CONTROL' || (user.permissions as any)?.QC === true;
     const isOwner = assignment.userId === user.id;
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Save, ShieldCheck, Send, AlertTriangle, X, UserPlus, User, Check, Loader2, Pencil } from 'lucide-react';
 import Link from 'next/link';
+import { isAdminOrQCUser } from '@/lib/permissions';
 
 interface WorkspaceHeaderProps {
     onSave?: () => void;
@@ -32,7 +33,7 @@ const WorkspaceHeader = ({ onSave, onSubmit, readOnly = false, isQCMode = false,
     const [editRound, setEditRound] = useState(1);
     const [isSavingTitle, setIsSavingTitle] = useState(false);
 
-    const canEdit = onUpdateVideo && (currentUser?.accountType === 'ADMIN' || currentUser?.accountType === 'QUALITY_CONTROL');
+    const canEdit = onUpdateVideo && isAdminOrQCUser(currentUser);
 
     const handleStartEdit = () => {
         if (!videoData) return;

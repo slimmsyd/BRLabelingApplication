@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { isAdminUser } from '@/lib/permissions';
 
 /**
  * GET /api/export/titles
@@ -19,10 +20,10 @@ export async function GET() {
 
     const user = await prisma.user.findUnique({
       where: { id: session.userId },
-      select: { accountType: true },
+      select: { accountType: true, email: true },
     });
 
-    if (!user || user.accountType !== 'ADMIN') {
+    if (!isAdminUser(user)) {
       return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 

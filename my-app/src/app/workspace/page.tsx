@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { generateId, safeGetItem, safeSetItem, safeRemoveItem, safeJsonParse, safeResponseJson } from '@/lib/client-utils';
 import { WHATS_NEW_FLAGGED_FILTER } from '@/lib/whats-new';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
+import { isAdminOrQCUser, isAdminUser } from '@/lib/permissions';
 import { usePunchTagHotkeys } from '@/lib/hooks/usePunchTagHotkeys';
 import {
     createInitialPunchTagState,
@@ -627,7 +628,7 @@ function WorkspacePage() {
     // video is submitted. Keyed on both so it engages whichever resolves last.
     useEffect(() => {
         if (!user) return;
-        if ((user.accountType === 'QUALITY_CONTROL' || user.accountType === 'ADMIN') && isSubmitted) {
+        if (isAdminOrQCUser(user) && isSubmitted) {
             setIsQCMode(true);
         }
     }, [user, isSubmitted]);
@@ -1019,7 +1020,7 @@ function WorkspacePage() {
             console.log('   📋 Video NOT submitted - checking assignment...');
 
             // Admins can always edit
-            if (user.accountType === 'ADMIN') {
+            if (isAdminUser(user)) {
                 console.log('   ✅ User is ADMIN - can edit');
                 // Check recording status for admins too
                 if (!isRecording) {
@@ -1070,8 +1071,7 @@ function WorkspacePage() {
 
             // Must have QC permission or be ADMIN/QUALITY_CONTROL
             const hasQCPermission =
-                user.accountType === 'ADMIN' ||
-                user.accountType === 'QUALITY_CONTROL' ||
+                isAdminOrQCUser(user) ||
                 user.permissions?.QC === true ||
                 externalQC === true; // NOW CHECKING EXTERNAL PERMISSIONS!
 
@@ -1093,7 +1093,7 @@ function WorkspacePage() {
         if (isSubmitted && !isQCMode) return false;
 
         // Admins can always control recording
-        if (user.accountType === 'ADMIN') return true;
+        if (isAdminUser(user)) return true;
 
         // Check if user is assigned
         const isAssignedToUser = assignment?.userId === user.userId;
@@ -1442,7 +1442,7 @@ function WorkspacePage() {
                     if (isQCMode) handleCancelEdit(); // Clear selection when exiting QC mode
                 }}
                 showQCToggle={(() => {
-                    const shouldShow = user?.accountType === 'ADMIN' ||
+                    const shouldShow = isAdminUser(user) ||
                         (isSubmitted && (
                             user?.accountType === 'QUALITY_CONTROL' ||
                             user?.permissions?.QC === true ||
@@ -1459,7 +1459,7 @@ function WorkspacePage() {
                 videoTitle={videoData.title}
                 videoMetadata={`${videoData.boxer1} vs ${videoData.boxer2} - Round ${videoData.round}`}
                 videoData={{ boxer1: videoData.boxer1, boxer2: videoData.boxer2, round: videoData.round }}
-                onUpdateVideo={(user?.accountType === 'ADMIN' || user?.accountType === 'QUALITY_CONTROL') ? handleUpdateVideo : undefined}
+                onUpdateVideo={isAdminOrQCUser(user) ? handleUpdateVideo : undefined}
                 assignment={assignment}
                 onAssign={handleAssign}
                 currentUser={user}

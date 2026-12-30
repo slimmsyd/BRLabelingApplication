@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { isAdminOrQCUser, isAdminUser } from '@/lib/permissions';
 
 /**
  * GET /api/videos/[id]
@@ -106,7 +107,7 @@ export async function DELETE(
       );
     }
 
-    if (user.accountType !== 'ADMIN') {
+    if (!isAdminUser(user)) {
       console.log('🚫 [Video DELETE] Non-admin user attempted deletion:', user.email);
       return NextResponse.json(
         { error: 'Forbidden: Admin access required' },
@@ -188,7 +189,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    if (user.accountType !== 'ADMIN' && user.accountType !== 'QUALITY_CONTROL') {
+    if (!isAdminOrQCUser(user)) {
       return NextResponse.json(
         { error: 'Forbidden: Admin or QC access required' },
         { status: 403 }

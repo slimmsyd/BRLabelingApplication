@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { isAdminOrQCUser } from '@/lib/permissions';
 import { exportHand, exportPunchResult, exportTarget } from '@/lib/punch-fields';
 
 interface ExportRow {
@@ -68,10 +69,11 @@ export async function GET(request: NextRequest) {
 
     // Check if user is admin or QC
     const user = await prisma.user.findUnique({
-      where: { id: session.userId }
+      where: { id: session.userId },
+      select: { accountType: true, email: true },
     });
 
-    if (!user || (user.accountType !== 'ADMIN' && user.accountType !== 'QUALITY_CONTROL')) {
+    if (!isAdminOrQCUser(user)) {
       return NextResponse.json({ error: 'Forbidden - Admin or QC access required' }, { status: 403 });
     }
 
