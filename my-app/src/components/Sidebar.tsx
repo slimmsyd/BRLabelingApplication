@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Settings, Search, ChevronDown, Video, Box, Loader2, X } from 'lucide-react';
+import { Settings, Search, ChevronDown, Video, Box, Loader2, X, Table2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
+import { isAdminOrQCUser } from '@/lib/permissions';
 
 interface Assignment {
     id: string;
@@ -447,6 +448,15 @@ const Sidebar = ({ isOpen, toggle, mobileOpen = false, onMobileClose }: SidebarP
 
                 {/* Footer Settings */}
                 <div className="p-4 space-y-1 border-t border-transparent">
+                    {isAdminOrQCUser(user) && (
+                        <Link
+                            href="/admin/reports"
+                            className={`w-full flex items-center ${expanded ? 'justify-between' : 'justify-center'} px-2 py-2 text-xs text-foreground-secondary hover:text-foreground transition-colors rounded-lg hover:bg-white/5 cursor-pointer`}
+                        >
+                            <span className={`transition-opacity duration-200 ${!expanded ? 'opacity-0 w-0 hidden' : 'opacity-100'}`}>Reports</span>
+                            <Table2 size={14} className="shrink-0" />
+                        </Link>
+                    )}
                     <Link
                         href="/settings"
                         className={`w-full flex items-center ${expanded ? 'justify-between' : 'justify-center'} px-2 py-2 text-xs text-foreground-secondary hover:text-foreground transition-colors rounded-lg hover:bg-white/5 cursor-pointer`}
