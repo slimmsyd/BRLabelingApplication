@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -14,7 +14,7 @@ import {
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
 import { isAdminOrQCUser } from '@/lib/permissions';
 import type { RoundSummary } from '@/lib/reports/round-summary';
-import { RoundEventsDetail } from '@/components/reports/RoundEventsDetail';
+import { RoundEventsModal } from '@/components/reports/RoundEventsModal';
 
 const STATUS_CLASS: Record<string, string> = {
   ASSIGNED: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
@@ -52,7 +52,6 @@ export default function AdminReportsPage() {
   const [search, setSearch] = useState('');
   const [fightFilter, setFightFilter] = useState('');
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
-  const detailRef = useRef<HTMLDivElement>(null);
   const loading = rounds === null && error === null;
 
   useEffect(() => {
@@ -82,11 +81,6 @@ export default function AdminReportsPage() {
       cancelled = true;
     };
   }, [canView]);
-
-  useEffect(() => {
-    if (!selectedVideoId) return;
-    detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [selectedVideoId]);
 
   const roundsList = useMemo(() => rounds ?? [], [rounds]);
 
@@ -365,17 +359,16 @@ export default function AdminReportsPage() {
             </div>
           )}
 
-          {selectedRound && (
-            <div ref={detailRef} className="scroll-mt-6">
-              <RoundEventsDetail
-                key={selectedRound.videoId}
-                round={selectedRound}
-                onClose={() => setSelectedVideoId(null)}
-              />
-            </div>
-          )}
         </div>
       </main>
+
+      {selectedRound && (
+        <RoundEventsModal
+          key={selectedRound.videoId}
+          round={selectedRound}
+          onClose={() => setSelectedVideoId(null)}
+        />
+      )}
     </div>
   );
 }
